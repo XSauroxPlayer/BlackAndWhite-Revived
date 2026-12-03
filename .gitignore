@@ -1,0 +1,16 @@
+# The game and everything taken from it: never commit them.
+# The playable game is published as a release asset instead.
+orig/
+game/
+decomp/
+ghidra_project/
+*.zip
+*.iso
+*.exe
+*.dmp
+
+# build output, test runs and scratch files
+wrapper/build/
+dist/
+scratch/
+__pycache__/

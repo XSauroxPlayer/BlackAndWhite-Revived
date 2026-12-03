@@ -1,0 +1,28 @@
+LIBRARY ddraw
+EXPORTS
+    DirectDrawCreate
+    DirectDrawCreateEx
+    DirectDrawEnumerateA
+    DirectDrawEnumerateExA
+    ; for Windows' Direct3D 7 with [display] renderer=system (main.c)
+    AcquireDDThreadLock=fwd_AcquireDDThreadLock
+    ReleaseDDThreadLock=fwd_ReleaseDDThreadLock
+    DDInternalLock=fwd_DDInternalLock
+    DDInternalUnlock=fwd_DDInternalUnlock
+    D3DParseUnknownCommand=fwd_D3DParseUnknownCommand
+    CompleteCreateSysmemSurface=fwd_CompleteCreateSysmemSurface
+    ; the registry in registry.ini: tools/build.py makes LHLogR.dll import these from here instead of ADVAPI32.dll,
+    ; so this DLL starts before the Lionhead DLLs, which write to the registry while they start
+    RegCloseKey=my_RegCloseKey
+    RegCreateKeyA=my_RegCreateKeyA
+    RegCreateKeyExA=my_RegCreateKeyExA
+    RegDeleteKeyA=my_RegDeleteKeyA
+    RegDeleteValueA=my_RegDeleteValueA
+    RegEnumKeyA=my_RegEnumKeyA
+    RegEnumKeyExA=my_RegEnumKeyExA
+    RegEnumValueA=my_RegEnumValueA
+    RegOpenKeyA=my_RegOpenKeyA
+    RegOpenKeyExA=my_RegOpenKeyExA
+    RegQueryInfoKeyA=my_RegQueryInfoKeyA
+    RegQueryValueExA=my_RegQueryValueExA
+    RegSetValueExA=my_RegSetValueExA
