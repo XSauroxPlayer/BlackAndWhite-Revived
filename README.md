@@ -2,6 +2,8 @@
 
 *[Leggi in italiano](README.it.md)*
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/xsauroxplayer)
+
 ![The intro at sunset, 21:9 at 3440x1440](docs/screenshot.png)
 
 **Black & White** (Lionhead Studios, 2001), the god game, running on Windows 10 and 11 at the resolution of your
@@ -96,3 +98,7 @@ Environment variables read by `ddraw.dll`:
 
 The code in this repository is under the [MIT License](LICENSE). Black & White and its data belong to their rights
 holders.
+
+## Support
+
+This project is free. If it is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/xsauroxplayer).

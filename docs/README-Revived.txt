@@ -1,5 +1,6 @@
 BLACK & WHITE - REVIVED
 https://github.com/XSauroxPlayer/BlackAndWhite-Revived
+Support / Supporto: https://ko-fi.com/xsauroxplayer
 
 Black & White (Lionhead Studios), Italian edition, version 1.3 with the unofficial patch 1.42,
 for Windows 10 and 11. No installation, no CD: run runblack.exe.
