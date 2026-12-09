@@ -57,12 +57,15 @@ static HWND (WINAPI *real_CreateWindowExA)(DWORD, LPCSTR, LPCSTR, DWORD, int, in
 static HWND WINAPI my_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD style, int x, int y, int w, int h,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param)
 {
+    BOOL main = !parent && !g_hwnd && HIWORD(cls) && !lstrcmpA(cls, "LIONHEAD");
+    if (main) background_new_window(&ex);
     HWND hwnd = real_CreateWindowExA(ex, cls, name, style, x, y, w, h, parent, menu, inst, param);
-    if (hwnd && !parent && !g_hwnd && HIWORD(cls) && !lstrcmpA(cls, "LIONHEAD")) {
+    if (hwnd && main) {
         g_hwnd = hwnd;
         SetWindowTextA(hwnd, "Black & White");
         g_game_proc = (WNDPROC)SetWindowLongPtrA(hwnd, GWLP_WNDPROC, (LONG_PTR)window_proc);
         log_line("game window %p: style %08lx ex %08lx %dx%d", hwnd, style, ex, w, h);
+        background_window(hwnd);
     }
     return hwnd;
 }
@@ -73,7 +76,7 @@ static void settings(void)
 {
     char mode[32];
     GetPrivateProfileStringA("display", "mode", "fullscreen", mode, sizeof mode, g_ini);
-    BOOL full = lstrcmpiA(mode, "window") != 0;
+    BOOL full = lstrcmpiA(mode, "window") != 0 && !g_background;
     int mw = GetSystemMetrics(SM_CXSCREEN), mh = GetSystemMetrics(SM_CYSCREEN);
     int w = ini_int("display", "width", 0), h = ini_int("display", "height", 0);
     if (w <= 0 || h <= 0) {

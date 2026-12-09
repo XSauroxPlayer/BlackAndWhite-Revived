@@ -1,14 +1,19 @@
 # Runs game\runblack.exe for a few seconds with the port's log, closes it and prints what happened.
 # Usage: powershell -File tools/run_test.ps1 [-Seconds 20] [-Shots 5] [-Keys "8:ENTER 12:ESC"] [-Level 2] [-Set display.mode=window]
 #   -Shots n       saves a screenshot of the screen every n seconds in scratch\shots
-#   -Keys          "second:key[+ms] ..." keys sent as scan codes (DirectInput reads those): ESC ENTER SPACE UP DOWN LEFT
+#   -Keys          "second:key[+ms] ..." keys (scan codes in the foreground, window messages in the background): ESC ENTER SPACE UP DOWN LEFT
 #                  RIGHT CTRL ALT SHIFT TAB F1..F10 A..Z 0..9; +ms holds the key that long (default 120);
 #                  KEY~KEY presses them together (ALT~F4); CLOSE sends WM_CLOSE to the window (the close button);
 #                  CLICK@x,y moves the mouse to screen pixel x,y and clicks the left button
 #   -Level n       log level of the run (default 2: everything, with window messages and the focus)
 #   -Frames n      saves the picture the game shows every n seconds (from the renderer) in scratch\frames as png
 #   -Set           "section.key=value ..." written to BlackAndWhiteRevived.ini before the start (it stays: set it back)
-param([string]$Set = "", [int]$Seconds = 20, [int]$Shots = 0, [string]$Keys = "", [int]$Level = 2, [double]$Frames = 0)
+param([string]$Set = "", [int]$Seconds = 20, [int]$Shots = 0, [string]$Keys = "", [int]$Level = 2, [double]$Frames = 0, [switch]$Foreground)
+# By default the test runs in the background, for a PC someone is using (BWR_TEST_BACKGROUND=1, wrapper\src\background.c):
+# a framed window that is never activated, behind the others, no sound, no pointer moves; keys go to the window as
+# messages (CLICK is skipped). -Foreground: the game as a player gets it (ask first); -Shots needs it.
+if (-not $Foreground -and $Shots) { Write-Output "-Shots needs -Foreground"; exit 1 }
+$env:BWR_TEST_BACKGROUND = $(if ($Foreground) { "0" } else { "1" })
 
 $root = Split-Path -Parent $PSScriptRoot
 $game = Join-Path $root "game"
@@ -34,6 +39,8 @@ if ($Frames) {
     Remove-Item $frameDir -Recurse -ErrorAction SilentlyContinue; New-Item -ItemType Directory $frameDir | Out-Null
     $env:BWR_FRAMES = $Frames; $env:BWR_FRAMES_DIR = $frameDir
 }
+$p = $null
+try {
 $t0 = Get-Date
 $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -103,6 +110,20 @@ public static class ScanKeys {
         Mouse(1, 1, 0); Thread.Sleep(30); Mouse(1, -1, 0); Thread.Sleep(100);
         Mouse(2, 0, 0); Thread.Sleep(120); Mouse(4, 0, 0);
     }
+    [DllImport("user32.dll")] static extern bool PostMessageA(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern uint MapVirtualKeyA(uint code, uint type);
+    // Background: the key as the window's WM_KEYDOWN / WM_KEYUP, no focus needed.
+    static void PostKey(IntPtr h, int code, bool up) {
+        bool ext = (code & 0xe000) != 0;
+        uint vk = MapVirtualKeyA((uint)(ext ? 0xe000 | (code & 0xff) : code), 3);
+        uint l = 1u | ((uint)(code & 0xff) << 16) | (ext ? 1u << 24 : 0u) | (up ? 0xC0000000u : 0u);
+        PostMessageA(h, up ? 0x101u : 0x100u, (IntPtr)vk, (IntPtr)unchecked((int)l));
+    }
+    public static void PostPress(IntPtr h, int[] codes, int ms) {
+        foreach (var c in codes) PostKey(h, c, false);
+        Thread.Sleep(ms);
+        for (int k = codes.Length - 1; k >= 0; k--) PostKey(h, codes[k], true);
+    }
     public static void Press(int[] codes, int ms) {
         foreach (var c in codes) Send(c, false);
         Thread.Sleep(ms);
@@ -122,10 +143,12 @@ foreach ($k in ($Keys -split " " | Where-Object { $_ })) {
     $left = [int]$at * 1000 - ((Get-Date) - $t0).TotalMilliseconds
     if ($left -gt 0 -and $p.WaitForExit([int]$left)) { break }
     if ($key -eq "CLOSE") { $p.Refresh(); [ScanKeys]::Close($p.MainWindowHandle) }
+    elseif ($key -match '^CLICK@' -and -not $Foreground) { Write-Output "$key skipped (background)"; continue }
     elseif ($key -match '^CLICK@(\d+),(\d+)$') {
         $p.Refresh(); [ScanKeys]::Focus($p.MainWindowHandle); Start-Sleep -Milliseconds 100
         [ScanKeys]::Click([int]$Matches[1], [int]$Matches[2])
     }
+    elseif (-not $Foreground) { $p.Refresh(); [ScanKeys]::PostPress($p.MainWindowHandle, [int[]]@($key.ToUpper() -split "~" | ForEach-Object { $scan[$_] }), [int]$hold) }
     else { $p.Refresh(); [ScanKeys]::Focus($p.MainWindowHandle); Start-Sleep -Milliseconds 100; [ScanKeys]::Press([int[]]@($key.ToUpper() -split "~" | ForEach-Object { $scan[$_] }), [int]$hold) }
     Write-Output "sent $key at $at s"
 }
@@ -165,6 +188,9 @@ public struct RECT { public int Left, Top, Right, Bottom; }
 }
 if ($p.HasExited) { Write-Output ("game exited after {0:n1}s with code 0x{1:X8}" -f ((Get-Date) - $t0).TotalSeconds, $p.ExitCode) }
 else { Write-Output "game still running after $Seconds s: closing it"; Stop-Process -Id $p.Id -Force }
+} finally {   # also when the script is stopped (Ctrl+C, a pipeline that stops early)
+    if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+}
 Start-Sleep -Seconds 1
 if ($Frames) {
     Get-ChildItem $frameDir -Filter *.bmp | ForEach-Object {

@@ -17,4 +17,11 @@ void registry_put(const char *key, const char *name, DWORD type, const void *dat
 void game_init(HMODULE exe);        /* game.c: settings, window, patches of runblack.exe */
 HWND game_window(void);
 
+/* background.c: tests in the background (BWR_TEST_BACKGROUND=1) */
+extern BOOL g_background;
+void background_init(void);
+void background_hook(HMODULE mod);
+void background_new_window(DWORD *ex);
+void background_window(HWND hwnd);
+
 HRESULT WINAPI dd7_DirectDrawCreateEx(GUID *guid, void **out, const GUID *iid, void *outer);   /* dd7_ddraw.c */

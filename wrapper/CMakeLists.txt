@@ -6,7 +6,7 @@ endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # The port's DLL: ddraw.dll next to runblack.exe.
-add_library(ddraw SHARED src/main.c src/registry.c src/game.c src/dd7_ddraw.c src/dd7_device.c src/gpu9.c src/log.c
+add_library(ddraw SHARED src/main.c src/registry.c src/game.c src/background.c src/dd7_ddraw.c src/dd7_device.c src/gpu9.c src/log.c
             src/ddraw.def)
 set_target_properties(ddraw PROPERTIES OUTPUT_NAME ddraw RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ddraw
                       ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ddraw)

@@ -80,17 +80,27 @@ LHLogR.dll puntato sulla nostra DLL, i testi della patch tradotti), poi scrive `
 ## Prove
 
 `tools\run_test.ps1` avvia il gioco, invia tasti e clic del mouse ai secondi indicati, salva screenshot e fotogrammi
-del renderer, lo chiude e riassume cosa è successo. Non usare il computer durante una prova: l'input è reale.
-Dall'avvio, oltre il profilo, fino all'introduzione col motore del gioco (monitor 3440x1440):
+del renderer, lo chiude e riassume cosa è successo. Di norma la prova resta in background e il computer si può usare: la finestra del gioco non viene mai attivata e
+resta dietro alle altre, il gioco è muto e non sposta il puntatore, le finestre di dialogo vengono accettate e i
+tasti arrivano alla finestra come messaggi. `-Foreground` avvia il gioco come lo vede un giocatore, con input reale
+(non usare il computer nel frattempo); servono così gli screenshot (`-Shots`) e i clic del mouse.
+Fino al menu principale, in background:
 
 ```
-powershell -File tools/run_test.ps1 -Seconds 100 -Frames 8 -Keys "10:ENTER 28:CLICK@1580,832"
+powershell -File tools/run_test.ps1 -Seconds 45 -Frames 5
+```
+
+Dall'avvio, oltre il profilo, fino all'introduzione col motore del gioco (in primo piano, monitor 3440x1440):
+
+```
+powershell -File tools/run_test.ps1 -Foreground -Seconds 100 -Frames 8 -Keys "10:ENTER 28:CLICK@1580,832"
 ```
 
 Variabili d'ambiente lette da `ddraw.dll`:
 
 | Variabile | Effetto |
 | --- | --- |
+| `BWR_TEST_BACKGROUND=1` | la modalità di prova in background descritta sopra (`wrapper\src\background.c`) |
 | `BWR_LOG_LEVEL=n` | livello del log, al posto di `[port] log` |
 | `BWR_FRAMES=s`, `BWR_FRAMES_DIR=cartella` | salva l'immagine del gioco ogni s secondi in BMP |
 

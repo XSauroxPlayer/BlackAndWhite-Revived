@@ -83,6 +83,7 @@ static HMODULE WINAPI my_LoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags)
 void hook_game_module(HMODULE mod)
 {
     registry_hook(mod);
+    background_hook(mod);
     hook_iat(mod, "KERNEL32.dll", "LoadLibraryA", my_LoadLibraryA, NULL);
     hook_iat(mod, "KERNEL32.dll", "LoadLibraryExA", my_LoadLibraryExA, NULL);
 }
@@ -207,6 +208,7 @@ static void init(void)
     real_LoadLibraryA = (void *)GetProcAddress(k32, "LoadLibraryA");
     real_LoadLibraryExA = (void *)GetProcAddress(k32, "LoadLibraryExA");
     registry_init();
+    background_init();
     game_init(exe);
     hook_new_modules();
 }

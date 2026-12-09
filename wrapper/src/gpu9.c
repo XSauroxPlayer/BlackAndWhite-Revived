@@ -113,7 +113,10 @@ void gpu_tex_free(GpuTex *t)
 void gpu_tex_upload(GpuTex *t, int level, const void *pixels, int pitch, int w, int h)
 {
     D3DLOCKED_RECT lr;
-    if (!t || level >= t->levels || FAILED(IDirect3DTexture9_LockRect(t->tex, level, &lr, NULL, D3DLOCK_DISCARD))) return;
+    /* D3DLOCK_DISCARD drops the whole texture, the other levels too: only for level 0, which comes first
+       (dd7_ddraw.c uploads every level, in order). */
+    DWORD flags = level ? 0 : D3DLOCK_DISCARD;
+    if (!t || level >= t->levels || FAILED(IDirect3DTexture9_LockRect(t->tex, level, &lr, NULL, flags))) return;
     int row = w * bytes_per_pixel(t->format);
     if (GPU_FMT_IS_DXT(t->format)) {   /* rows of 4x4 blocks */
         row = max(1, (w + 3) / 4) * GPU_FMT_DXT_BLOCK(t->format);

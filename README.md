@@ -80,17 +80,27 @@ in it.
 ## Testing
 
 `tools\run_test.ps1` starts the game, sends keys and mouse clicks at given seconds, saves screenshots and the
-renderer's frames, closes it and prints what happened. Don't use the computer during a run: the input is real.
-From the start, past the profile, into the in-engine intro (3440x1440 monitor):
+renderer's frames, closes it and prints what happened. By default a run stays in the background, so the computer remains usable: the game's window is never activated and
+stays behind the others, the game is silent and does not move the pointer, dialog boxes are accepted, and keys go
+to the window as messages. `-Foreground` runs the game as a player gets it, with real input (don't use the computer
+meanwhile); screenshots (`-Shots`) and mouse clicks need it.
+To the main menu, in the background:
 
 ```
-powershell -File tools/run_test.ps1 -Seconds 100 -Frames 8 -Keys "10:ENTER 28:CLICK@1580,832"
+powershell -File tools/run_test.ps1 -Seconds 45 -Frames 5
+```
+
+From the start, past the profile, into the in-engine intro (in the foreground, 3440x1440 monitor):
+
+```
+powershell -File tools/run_test.ps1 -Foreground -Seconds 100 -Frames 8 -Keys "10:ENTER 28:CLICK@1580,832"
 ```
 
 Environment variables read by `ddraw.dll`:
 
 | Variable | Effect |
 | --- | --- |
+| `BWR_TEST_BACKGROUND=1` | the background test mode above (`wrapper\src\background.c`) |
 | `BWR_LOG_LEVEL=n` | log level, overrides `[port] log` |
 | `BWR_FRAMES=s`, `BWR_FRAMES_DIR=folder` | save the picture the game shows every s seconds as BMP |
 
